@@ -11,7 +11,7 @@ const int WINDOW_WIDTH = 800;
 const int WINDOW_HEIGHT = 800;
 const double FPS = 60.0;
 const double frameTime = 1.0 / FPS;
-
+//Hello
 //Vertex Shader Code
 //Translates the position data given and actually fills in those pixels
 const char* vertexShaderSource = "#version 330 core\n"
