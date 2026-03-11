@@ -134,19 +134,30 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Bird.cpp" />
+    <ClCompile Include="callback.cpp" />
+    <ClCompile Include="camera.cpp" />
     <ClCompile Include="Flock.cpp" />
     <ClCompile Include="glad.c" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="shaderLoader.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Bird.h" />
+    <ClInclude Include="callback.h" />
+    <ClInclude Include="camera.h" />
     <ClInclude Include="dependencies\glad\glad.h" />
     <ClInclude Include="dependencies\GLFW\glfw3.h" />
     <ClInclude Include="dependencies\GLFW\glfw3native.h" />
     <ClInclude Include="dependencies\KHR\khrplatform.h" />
     <ClInclude Include="Flock.h" />
     <ClInclude Include="Grid.h" />
+    <ClInclude Include="shaderLoader.h" />
     <ClInclude Include="Vec2.h" />
+    <ClInclude Include="Vec3.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="shader.frag" />
+    <None Include="shader.vert" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
