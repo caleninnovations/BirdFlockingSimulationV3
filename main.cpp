@@ -7,7 +7,6 @@
 #include "shaderLoader.h"
 #include "Flock.h"
 #include "camera.h"
-
 #include <chrono>
 #include <thread>
 
@@ -19,36 +18,6 @@ const double FPS = 60.0;
 const double frameTime = 1.0 / FPS;
 Camera camera;
 bool keys[1024];
-
-//Vertex Shader Code
-//Translates the position data given and actually fills in those pixels
-const char* vertexShaderSource = "#version 330 core\n"
-"layout (location = 0) in vec3 aPos;\n"
-"layout (location = 1) in vec3 aNormal;\n"
-"uniform mat4 uMVP;"
-"\n"
-"out vec3 Normal;\n"
-"void main()\n"
-"{\n"
-"   gl_Position = uMVP * vec4(aPos, 1.0);\n"
-	"Normal = aNormal;"
-"}\0";
-
-//Fragment Shader Code
-//Takes the position and color data given and shades in those points with specific colors and what not
-const char* fragmentShaderSource = "#version 330 core\n"
-"in vec3 Normal;\n"
-"out vec4 FragColor;\n"
-"void main()\n"
-"{\n"
-	"vec3 lightDir = normalize(vec3(1.0,1.0,1.0));\n"
-	"float brightness = max(dot(normalize(Normal), lightDir), 0.0);\n"
-	"\n"
-	"vec3 baseColor = vec3(0.8,0.3,0.02);\n"
-	"vec3 color = brightness * baseColor;"
-
-"   FragColor = vec4(color,1.0);\n"
-"}\n\0";
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
@@ -116,14 +85,12 @@ int main() {
 	const char* vShaderCode = vertexCode.c_str();
 	const char* fShaderCode = fragmentCode.c_str();
 
-	//Turn the vertex shader code and compile it into an actual shader
+	//Turn the vertex shader code and fragment shader code and compile it into an actual shader
 	GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER); //Create a object called vertex shader and says it is a vertext shader
-	glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);//Attach the code vertex shader and attached it to the shader object
+	glShaderSource(vertexShader, 1, &vShaderCode, NULL);//Attach the code vertex shader and attached it to the shader object
 	glCompileShader(vertexShader); //Compiles the shader code
-
-	//Turn the fragment shader code and compile it into an actual shader
 	GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER); //Create an object called framgent shader that is a fragment shader
-	glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL); //Attaches the code to the fragment shader
+	glShaderSource(fragmentShader, 1, &fShaderCode, NULL); //Attaches the code to the fragment shader
 	glCompileShader(fragmentShader); //Compiles the fragment shader
 	
 	//Make a shader program so that links all the shaders together in a pipeline
@@ -136,7 +103,11 @@ int main() {
 	
 	//Initialize uniform location matrix
 	glUseProgram(shaderProgram);
-	GLuint mvpLoc = glGetUniformLocation(shaderProgram, "uMVP");
+	GLuint modelLoc = glGetUniformLocation(shaderProgram, "uModel");
+	GLuint viewLoc = glGetUniformLocation(shaderProgram, "uView");
+	GLuint projectionLoc = glGetUniformLocation(shaderProgram, "uProjection");
+	GLuint lightPosLoc = glGetUniformLocation(shaderProgram, "uLightPos");
+	GLuint viewLocCam = glGetUniformLocation(shaderProgram, "uViewPos");
 
 	//Vertex Array Object and Vertex Buffer Object Setup Madness
 	GLuint VAO, VBO;
@@ -144,10 +115,14 @@ int main() {
 	glGenBuffers(1, &VBO); //VBO is the vertex buffer object
 	glBindVertexArray(VAO); //Tells OpenGL that all vertex configurations are stored on VAO
 	glBindBuffer(GL_ARRAY_BUFFER, VBO); //VBO is a vertex buffer
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);	//Gives information about vertex's to OpenGL
+
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)0);	//Gives information about vertex's to OpenGL
 	glEnableVertexAttribArray(0); //Enables the vertex attrib array at location 0
-	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(3 * sizeof(float)));
 	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(6 * sizeof(float)));
+	glEnableVertexAttribArray(2);
+
 	glBindVertexArray(0); 	//Unbinds VAO
 	glBindBuffer(GL_ARRAY_BUFFER, 0); 	//Unbinds the VBO, not really sure why I want to do that
 
@@ -164,58 +139,58 @@ int main() {
 
 	std::vector<float> vertices = {
 		// front face
-		-0.5f,-0.5f, 0.5f,  0,0,1,
-		 0.5f,-0.5f, 0.5f,  0,0,1,
-		 0.5f, 0.5f, 0.5f,  0,0,1,
+		-0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
+		 0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
+		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
 
-		 0.5f, 0.5f, 0.5f,  0,0,1,
-		-0.5f, 0.5f, 0.5f,  0,0,1,
-		-0.5f,-0.5f, 0.5f,  0,0,1,
+		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
+		-0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
+		-0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
 
 		// back face
-		-0.5f,-0.5f,-0.5f,  0,0,-1,
-		-0.5f, 0.5f,-0.5f,  0,0,-1,
-		 0.5f, 0.5f,-0.5f,  0,0,-1,
+		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
+		-0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
+		 0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
 
-		 0.5f, 0.5f,-0.5f,  0,0,-1,
-		 0.5f,-0.5f,-0.5f,  0,0,-1,
-		-0.5f,-0.5f,-0.5f,  0,0,-1,
+		 0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
+		 0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
+		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
 
 		// left face
-		-0.5f, 0.5f, 0.5f,  -1,0,0,
-		-0.5f, 0.5f,-0.5f,  -1,0,0,
-		-0.5f,-0.5f,-0.5f,  -1,0,0,
+		-0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  -1,0,0,
+		-0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  -1,0,0,
+		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  -1,0,0,
 
-		-0.5f,-0.5f,-0.5f,  -1,0,0,
-		-0.5f,-0.5f, 0.5f,  -1,0,0,
-		-0.5f, 0.5f, 0.5f,  -1,0,0,
+		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  -1,0,0,
+		-0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  -1,0,0,
+		-0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  -1,0,0,
 
 		// right face
-		 0.5f, 0.5f, 0.5f,  1,0,0,
-		 0.5f,-0.5f,-0.5f,  1,0,0,
-		 0.5f, 0.5f,-0.5f,  1,0,0,
+		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  1,0,0,
+		 0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  1,0,0,
+		 0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  1,0,0,
 
-		 0.5f,-0.5f,-0.5f,  1,0,0,
-		 0.5f, 0.5f, 0.5f,  1,0,0,
-		 0.5f,-0.5f, 0.5f,  1,0,0,
+		 0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  1,0,0,
+		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  1,0,0,
+		 0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  1,0,0,
 
 		 // top face
-		 -0.5f, 0.5f,-0.5f,  0,1,0,
-		 -0.5f, 0.5f, 0.5f,  0,1,0,
-		  0.5f, 0.5f, 0.5f,  0,1,0,
+		 -0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,1,0,
+		 -0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,1,0,
+		  0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,1,0,
 
-		  0.5f, 0.5f, 0.5f,  0,1,0,
-		  0.5f, 0.5f,-0.5f,  0,1,0,
-		 -0.5f, 0.5f,-0.5f,  0,1,0,
+		  0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,1,0,
+		  0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,1,0,
+		 -0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,1,0,
 
 		 // bottom face
-		 -0.5f,-0.5f,-0.5f,  0,-1,0,
-		  0.5f,-0.5f,-0.5f,  0,-1,0,
-		  0.5f,-0.5f, 0.5f,  0,-1,0,
+		 -0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,-1,0,
+		  0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,-1,0,
+		  0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,-1,0,
 
-		  0.5f,-0.5f, 0.5f,  0,-1,0,
-		 -0.5f,-0.5f, 0.5f,  0,-1,0,
-		 -0.5f,-0.5f,-0.5f,  0,-1,0
+		  0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,-1,0,
+		 -0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,-1,0,
+		 -0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,-1,0
 	};
 
 	//Main loop
@@ -233,14 +208,11 @@ int main() {
 		camera.ProcessKeyboard(keys, deltaTime);
 
 		//MATRIX HELL || Takes object coordinates and turns it into coordinates for the screen
-		glm::mat4 model = glm::mat4(1.0f);// 1. Model matrix: object space -> world space
+		glm::mat4 model = glm::mat4(1.0f);
+		float time = (float)glfwGetTime();
+		model = glm::rotate(model,time, glm::vec3(0,1,0));// 1. Model matrix: object space -> world space
 		glm::mat4 view = camera.GetViewMatrix(); 	//2. View Matrix: world space -> camera space
-		glm::mat4 projection = glm::perspective(//3. Projection matrix: camera space -> clip space
-			glm::radians(45.0f), //FOV
-			(float)WINDOW_WIDTH / WINDOW_HEIGHT, //Aspect Ratio
-			0.1f, //clips things near it
-			50.0f); //clips things far from it
-		glm::mat4 mvp = projection * view * model; 	//4. Combine into MVP
+		glm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)WINDOW_WIDTH / WINDOW_HEIGHT, 0.1f, 50.0f); 
 
 		//Upload to GPU
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);//Clears current back buffer and sets to GL_COLOR_BUFFER_BIT which is whatever we set glClearColor to
@@ -248,9 +220,14 @@ int main() {
 		glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_DYNAMIC_DRAW); //Uploads data to GPU
 
 		glUseProgram(shaderProgram); //Use this shader program when drawing
-		glUniformMatrix4fv(mvpLoc, 1, GL_FALSE, glm::value_ptr(mvp));
+		glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+		glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
+		glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+		glUniform3fv(lightPosLoc, 1, glm::value_ptr(glm::vec3(1.0f,1.0f,1.0f)));
+		glm::vec3 camPos = (glm::vec3)camera.position;
+		glUniform3fv(viewLocCam, 1, glm::value_ptr(camPos));
 		glBindVertexArray(VAO); //Tells gpu which array object is used for drawing. VAO tells how to intepret the data in the buffer
-		glDrawArrays(GL_TRIANGLES, 0, vertices.size()/6); //Draws the vector of points as GL_POINTS
+		glDrawArrays(GL_TRIANGLES, 0, vertices.size()/9); //Draws the vector of points as GL_POINTS
 
 		//Buffer Swap
 		glfwSwapBuffers(window); //Actually Swaps the front and back buffer
