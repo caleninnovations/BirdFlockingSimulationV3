@@ -1,5 +1,8 @@
 #pragma once
 #include <cmath>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 struct Vec3 {
 	float x;
 	float y;
@@ -28,5 +31,8 @@ struct Vec3 {
 	Vec3 normalized() const {
 		float len = length();
 		return len > 0 ? Vec3(x / len, y / len, z / len) : Vec3(0, 0, 0);
+	}
+	glm::vec3 convertToGLM() {
+		return glm::vec3(x, y, z);
 	}
 };

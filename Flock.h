@@ -8,9 +8,7 @@ class Flock {
 
 public:
 	std::vector<Bird> birds;
-
 	void update(double deltaTime);
-	void addBird(Vec2 position);
 private:
 
 

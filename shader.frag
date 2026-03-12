@@ -6,29 +6,29 @@ in vec3 vBaseColor;
 
 out vec4 FragColor;
 
-uniform vec3 uLightPos;
+uniform vec3 uLightDir;   // Directional light (normalized, points *from the light*)
 uniform vec3 uViewPos;
 
 void main() {
+    vec3 normal = normalize(vNormal);
 
-    //Ambient Lighting
+    // === Ambient lighting (global) ===
     float ambientStrength = 0.3;
     vec3 ambient = ambientStrength * vBaseColor;
 
-    //Diffuse Lighting
-    vec3 lightDir = normalize(uLightPos - vFragPos);
-    float diff = max(dot(vNormal, lightDir), 0.0);
+    // === Diffuse lighting (directional) ===
+    vec3 lightDir = normalize(-uLightDir); // Light coming *toward* the surface
+    float diff = max(dot(normal, lightDir), 0.0);
     vec3 diffuse = diff * vBaseColor;
-    float brightness = max(dot(vNormal, lightDir), 0.0);
 
-    //Specular
+    // === Specular lighting (Blinn-Phong) ===
     vec3 viewDir = normalize(uViewPos - vFragPos);
     vec3 halfwayDir = normalize(lightDir + viewDir);
-    float spec = pow(max(dot(vNormal, halfwayDir), 0.0), 32.0);
+    float spec = pow(max(dot(normal, halfwayDir), 0.0), 32.0);
     float specularStrength = 0.5;
     vec3 specular = specularStrength * spec * vec3(1.0);
 
-    //Result
-    vec3 resultingColor = ambient + diffuse + specular;
-    FragColor = vec4(resultingColor ,1.0);
+    // === Final color ===
+    vec3 color = ambient + diffuse + specular;
+    FragColor = vec4(color, 1.0);
 }

@@ -139,18 +139,21 @@
     <ClCompile Include="Flock.cpp" />
     <ClCompile Include="glad.c" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="shader.cpp" />
     <ClCompile Include="shaderLoader.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Bird.h" />
     <ClInclude Include="callback.h" />
     <ClInclude Include="camera.h" />
+    <ClInclude Include="config.h" />
     <ClInclude Include="dependencies\glad\glad.h" />
     <ClInclude Include="dependencies\GLFW\glfw3.h" />
     <ClInclude Include="dependencies\GLFW\glfw3native.h" />
     <ClInclude Include="dependencies\KHR\khrplatform.h" />
     <ClInclude Include="Flock.h" />
     <ClInclude Include="Grid.h" />
+    <ClInclude Include="shader.h" />
     <ClInclude Include="shaderLoader.h" />
     <ClInclude Include="Vec2.h" />
     <ClInclude Include="Vec3.h" />

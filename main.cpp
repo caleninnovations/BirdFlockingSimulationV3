@@ -1,3 +1,4 @@
+//Includes
 #include <iostream>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -9,21 +10,18 @@
 #include "camera.h"
 #include <chrono>
 #include <thread>
+#include "config.h"
 
 //Globals
 Flock* gFlock = nullptr;
-const int WINDOW_WIDTH = 800;
-const int WINDOW_HEIGHT = 800;
-const double FPS = 60.0;
-const double frameTime = 1.0 / FPS;
 Camera camera;
 bool keys[1024];
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
 	static bool firstMouse = true;
-	static float lastX = WINDOW_WIDTH / 2.0f;
-	static float lastY = WINDOW_HEIGHT / 2.0f;
+	static float lastX = _WINDOW_WIDTH / 2.0f;
+	static float lastY = _WINDOW_HEIGHT / 2.0f;
 
 	if (firstMouse) {
 		lastX = xpos;
@@ -52,6 +50,48 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 	}
 }
 
+void BirdMeshGenerator(std::vector<float>& vertices, int segments)
+{
+	float radius = 0.15f;
+	float height = 0.3f;
+
+	glm::vec3 tip(0.0f, 0.0f, height);
+	glm::vec3 color(0.8f, 0.4f, 0.1f);
+
+	for (int i = 0; i < segments; i++)
+	{
+		float theta1 = (float)i / segments * 2.0f * 3.1415926f;
+		float theta2 = (float)(i + 1) / segments * 2.0f * 3.1415926f;
+
+		glm::vec3 p1(radius * cos(theta1), radius * sin(theta1), 0.0f);
+		glm::vec3 p2(radius * cos(theta2), radius * sin(theta2), 0.0f);
+
+		// Compute smooth normals
+		glm::vec3 n1 = glm::normalize(glm::vec3(p1.x, p1.y, radius / height));
+		glm::vec3 n2 = glm::normalize(glm::vec3(p2.x, p2.y, radius / height));
+		glm::vec3 tipNormal = glm::normalize(n1 + n2);
+
+		auto pushVertex = [&](glm::vec3 p, glm::vec3 normal)
+			{
+				vertices.push_back(p.x);
+				vertices.push_back(p.y);
+				vertices.push_back(p.z);
+
+				vertices.push_back(color.r);
+				vertices.push_back(color.g);
+				vertices.push_back(color.b);
+
+				vertices.push_back(normal.x);
+				vertices.push_back(normal.y);
+				vertices.push_back(normal.z);
+			};
+
+		pushVertex(tip, tipNormal);
+		pushVertex(p1, n1);
+		pushVertex(p2, n2);
+	}
+}
+
 int main() {
 	/*===Initialization of OpenGL===*/
 	//Initialize glfw
@@ -68,6 +108,8 @@ int main() {
 		return -1;
 	}
 	glfwMakeContextCurrent(window); //Actually put the window in the context
+
+	//=== Callbacks ===
 	glfwSetCursorPosCallback(window, mouse_callback); //Sets mouse callback
 	glfwSetKeyCallback(window, key_callback);
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); //Hides cursor so mouse can move infinetely
@@ -76,7 +118,7 @@ int main() {
 	gladLoadGL();
 
 	//Specify the viewport of OpenGL in the window
-	glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);	//From bottom left (0,0) to top right (WINDOW_WIDTH, WINDOW_HEIGHT) NOTE: different than normal
+	glViewport(0, 0, _WINDOW_WIDTH, _WINDOW_HEIGHT);	//From bottom left (0,0) to top right (WINDOW_WIDTH, WINDOW_HEIGHT) NOTE: different than normal
 	glEnable(GL_DEPTH_TEST);
 
 	//Load shaders into program
@@ -106,7 +148,7 @@ int main() {
 	GLuint modelLoc = glGetUniformLocation(shaderProgram, "uModel");
 	GLuint viewLoc = glGetUniformLocation(shaderProgram, "uView");
 	GLuint projectionLoc = glGetUniformLocation(shaderProgram, "uProjection");
-	GLuint lightPosLoc = glGetUniformLocation(shaderProgram, "uLightPos");
+	GLuint lightDirLoc = glGetUniformLocation(shaderProgram, "uLightDir");
 	GLuint viewLocCam = glGetUniformLocation(shaderProgram, "uViewPos");
 
 	//Vertex Array Object and Vertex Buffer Object Setup Madness
@@ -129,69 +171,32 @@ int main() {
 
 	/*===Actual Coding Portion===*/
 	//Set the background to a sexy navy blue
-	glClearColor(0.07f, 0.13f, 0.17f, 1.0f);//Set the background to navy blue
+	glClearColor(0.068f, 0.85f, 0.90f, 1.0f);//Set the background to navy blue
 	glClear(GL_COLOR_BUFFER_BIT);//Clean the back buffer and assign it the new color
 	glfwSwapBuffers(window);	//Swap the back buffer with the front buffer
 
 	//Initzialize Variables
 	Flock flock; //Create Flock Object
-	gFlock = &flock; //gFlock is a pointer that points to flock object
+	gFlock = &flock; //gFlock is a pointer that points to f jhe object
 
-	std::vector<float> vertices = {
-		// front face
-		-0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
-		 0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
-		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
+	for (int i = 0; i < 100; i++) {
+		Bird b;
 
-		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
-		-0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
-		-0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,0,1,
+		b.position = Vec3(rand() % 10 - 5, rand() % 10 - 5, rand() % 10 - 5);
 
-		// back face
-		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
-		-0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
-		 0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
+		b.velocity = Vec3(rand() % 10 - 5, rand() % 10 - 5, rand() % 10 - 5);
+		b.velocity = b.velocity.normalized() * 3.0f;
 
-		 0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
-		 0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
-		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,0,-1,
+		flock.birds.push_back(b);
+	}
 
-		// left face
-		-0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  -1,0,0,
-		-0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  -1,0,0,
-		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  -1,0,0,
+	std::vector<float> vertices;
+	int segments = 8;
+	BirdMeshGenerator(vertices, 8);
 
-		-0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  -1,0,0,
-		-0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  -1,0,0,
-		-0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  -1,0,0,
-
-		// right face
-		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  1,0,0,
-		 0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  1,0,0,
-		 0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  1,0,0,
-
-		 0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  1,0,0,
-		 0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  1,0,0,
-		 0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  1,0,0,
-
-		 // top face
-		 -0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,1,0,
-		 -0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,1,0,
-		  0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,1,0,
-
-		  0.5f, 0.5f, 0.5f,  0.8, 0.3, 0.02,  0,1,0,
-		  0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,1,0,
-		 -0.5f, 0.5f,-0.5f,  0.8, 0.3, 0.02,  0,1,0,
-
-		 // bottom face
-		 -0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,-1,0,
-		  0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,-1,0,
-		  0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,-1,0,
-
-		  0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,-1,0,
-		 -0.5f,-0.5f, 0.5f,  0.8, 0.3, 0.02,  0,-1,0,
-		 -0.5f,-0.5f,-0.5f,  0.8, 0.3, 0.02,  0,-1,0
-	};
+	// Upload mesh to GPU ONCE
+	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
 	//Main loop
 	auto lastTime = std::chrono::high_resolution_clock::now(); // Initialize lastTime
@@ -207,27 +212,56 @@ int main() {
 		glfwPollEvents();//Take care of GLFW events
 		camera.ProcessKeyboard(keys, deltaTime);
 
+		//Update Flock
+		flock.update(deltaTime);
+
 		//MATRIX HELL || Takes object coordinates and turns it into coordinates for the screen
 		glm::mat4 model = glm::mat4(1.0f);
-		float time = (float)glfwGetTime();
-		model = glm::rotate(model,time, glm::vec3(0,1,0));// 1. Model matrix: object space -> world space
 		glm::mat4 view = camera.GetViewMatrix(); 	//2. View Matrix: world space -> camera space
-		glm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)WINDOW_WIDTH / WINDOW_HEIGHT, 0.1f, 50.0f); 
+		glm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)_WINDOW_WIDTH / _WINDOW_HEIGHT, 0.1f, 50.0f);
+
 
 		//Upload to GPU
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);//Clears current back buffer and sets to GL_COLOR_BUFFER_BIT which is whatever we set glClearColor to
-		glBindBuffer(GL_ARRAY_BUFFER, VBO); //Tell openGL this is the buffer we are working with right now
-		glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_DYNAMIC_DRAW); //Uploads data to GPU
 
 		glUseProgram(shaderProgram); //Use this shader program when drawing
-		glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+
+
 		glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
 		glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-		glUniform3fv(lightPosLoc, 1, glm::value_ptr(glm::vec3(1.0f,1.0f,1.0f)));
 		glm::vec3 camPos = (glm::vec3)camera.position;
+		glm::vec3 lightDir = glm::normalize(glm::vec3(1.0f, -1.0f, -1.0f));
+		glUniform3fv(lightDirLoc, 1, glm::value_ptr(lightDir));
 		glUniform3fv(viewLocCam, 1, glm::value_ptr(camPos));
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);//Clears current back buffer and sets to GL_COLOR_BUFFER_BIT which is whatever we set glClearColor to
 		glBindVertexArray(VAO); //Tells gpu which array object is used for drawing. VAO tells how to intepret the data in the buffer
-		glDrawArrays(GL_TRIANGLES, 0, vertices.size()/9); //Draws the vector of points as GL_POINTS
+
+		glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+
+		for (int i = 0; i < flock.birds.size(); i++) {
+
+			glm::vec3 castedPos = flock.birds[i].position.convertToGLM();
+			glm::vec3 castedVelo = flock.birds[i].velocity.convertToGLM();
+
+			glm::vec3 forward = glm::vec3(0, 0, 1);
+			glm::vec3 dir = glm::normalize(castedVelo);
+
+			float angle = acos(glm::dot(forward, dir));
+			glm::vec3 axis = glm::normalize(glm::cross(forward, dir));
+
+			if (glm::length(axis) < 0.0001f) {
+				axis = glm::vec3(0, 1, 0);
+			}
+			axis = glm::normalize(axis);
+
+
+			glm::mat4 rotation = glm::rotate(glm::mat4(1.0f), angle, axis);
+			glm::mat4 translation = glm::translate(glm::mat4(1.0f), castedPos);
+
+			glm::mat4 model = translation * rotation;
+			glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+			glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 9); //Draws the vector of points as GL_POINTS
+
+		}
 
 		//Buffer Swap
 		glfwSwapBuffers(window); //Actually Swaps the front and back buffer

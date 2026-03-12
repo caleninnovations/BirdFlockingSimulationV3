@@ -7,29 +7,29 @@
 void Flock::update(double deltaTime) {
 
 	//Creates a vector which stores the new velocities
-	std::vector<Vec2> newVelocities;
+	std::vector<Vec3> newVelocities;
 
 	//Scalar Values for each opeation
-	float seperationScalar = 0.01f; //As goes up goes away from other birds more
+	float seperationScalar = 0.1f; //As goes up goes away from other birds more
 	float alignmentScalar = 10.0f; //Val from 0 - 1 | as goes up more aligned, as goes down less aligned
 	float cohesionScalar = 2.0f;
-	float maxSpeed = 1.0f; 
-	float maxNeighborRadius = 0.1f;
+	float maxSpeed = 1000.0f; 
+	float maxNeighborRadius = 50.0f;
 	float minNeighborRadius = 0.00001f; //If birds are too close together skips calculation or else velocity will explode
-	float jitter = 0.00005f;
+	float jitter = 0.005f;
 
 	//Cycles through each bird and does seperation, alignment, and cohesion calculations
 	for (int i = 0; i < birds.size(); i++) {
-		Vec2 sepVelo(0, 0);
-		Vec2 sumOfVelocities(0,0);
-		Vec2 sumOfPositions(0,0);
+		Vec3 sepVelo(0, 0, 0);
+		Vec3 sumOfVelocities(0,0,0);
+		Vec3 sumOfPositions(0,0,0);
 		int count = 0;
 
 		for (int q = 0; q < birds.size(); q++) {
 
 			//Checks
 			if (q == i) continue;
-			Vec2 dPos = birds[i].position - birds[q].position;//Difference in position
+			Vec3 dPos = birds[i].position - birds[q].position;//Difference in position
 			float len = dPos.length();
 			if (len > maxNeighborRadius) continue; //Difference in position is greater than radius skip 
 			if (len < minNeighborRadius) continue; //Difference in position is too smal
@@ -45,23 +45,23 @@ void Flock::update(double deltaTime) {
 		}
 
 		//Initialize variables
-		Vec2 currentPos = birds[i].position; //Sets bird i current position
-		Vec2 currentVelo = birds[i].velocity; //Sets bird i current velo
-		Vec2 newVelo = currentVelo; //Creates a new velo and sets it to current velo at the moment
+		Vec3 currentPos = birds[i].position; //Sets bird i current position
+		Vec3 currentVelo = birds[i].velocity; //Sets bird i current velo
+		Vec3 newVelo = currentVelo; //Creates a new velo and sets it to current velo at the moment
 
 		//Checks
 		if (count > 0) { //If no birds were used there is no point in calculating || also avoids div by 0
 
 			//Alignment calculations
-			Vec2 veloAvg = sumOfVelocities * static_cast<float>(1.0f / count);
-			Vec2 alignVelo = (veloAvg - currentVelo) * alignmentScalar;
+			Vec3 veloAvg = sumOfVelocities * static_cast<float>(1.0f / count);
+			Vec3 alignVelo = (veloAvg - currentVelo) * alignmentScalar;
 
 			//Cohesion calculations
-			Vec2 center = sumOfPositions * static_cast<float>(1.0f / count);
-			Vec2 cohesionVelo = (center - currentPos) * cohesionScalar;
+			Vec3 center = sumOfPositions * static_cast<float>(1.0f / count);
+			Vec3 cohesionVelo = (center - currentPos) * cohesionScalar;
 
 			//Calculates Jitter
-			Vec2 jitterVelo = Vec2(((rand() % 100) - 50) * jitter, ((rand() % 100) - 50) * jitter);
+			Vec3 jitterVelo = Vec3(((rand() % 100) - 50) * jitter, ((rand() % 100) - 50) * jitter, ((rand() % 100) - 50) * jitter);
 
 			//Sets new velo
 			newVelo = newVelo + (sepVelo + alignVelo + cohesionVelo + jitterVelo) * deltaTime;
