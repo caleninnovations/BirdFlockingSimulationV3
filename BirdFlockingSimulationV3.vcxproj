@@ -140,7 +140,8 @@
     <ClCompile Include="glad.c" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="shader.cpp" />
-    <ClCompile Include="shaderLoader.cpp" />
+    <ClCompile Include="wind.cpp" />
+    <ClCompile Include="window.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Bird.h" />
@@ -154,9 +155,10 @@
     <ClInclude Include="Flock.h" />
     <ClInclude Include="Grid.h" />
     <ClInclude Include="shader.h" />
-    <ClInclude Include="shaderLoader.h" />
     <ClInclude Include="Vec2.h" />
     <ClInclude Include="Vec3.h" />
+    <ClInclude Include="wind.h" />
+    <ClInclude Include="window.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="shader.frag" />
